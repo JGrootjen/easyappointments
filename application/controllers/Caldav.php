@@ -172,7 +172,11 @@ class Caldav extends EA_Controller
             // Sync each appointment with CalDAV Calendar by following the project's sync protocol (see documentation).
 
             foreach ($local_events as $local_event) {
-                if (str_contains((string) $local_event['id_caldav_calendar'], 'RECURRENCE')) {
+                // Rows tagged jwgmirror: are written by the mirror sync from the secondary
+                // calendars and have no counterpart on the remote server. Fetching one would
+                // 404 and the handler below would then delete it as remotely removed.
+                if (str_contains((string) $local_event['id_caldav_calendar'], 'RECURRENCE')
+                    || str_contains((string) $local_event['id_caldav_calendar'], 'jwgmirror:')) {
                     continue;
                 }
 

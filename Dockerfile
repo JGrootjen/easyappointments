@@ -26,3 +26,8 @@ COPY application/views/components/booking_final_step.php /var/www/html/applicati
 # only the in-person services; online services stay bookable during it.
 COPY application/libraries/Availability.php       /var/www/html/application/libraries/Availability.php
 COPY application/models/Blocked_periods_model.php /var/www/html/application/models/Blocked_periods_model.php
+
+# The mirror sync writes unavailability rows for the secondary calendars, tagged
+# with an id that only exists locally. The stock sync loop fetches every tagged
+# row and deletes it when the remote lookup fails, so those rows are skipped.
+COPY application/controllers/Caldav.php /var/www/html/application/controllers/Caldav.php
