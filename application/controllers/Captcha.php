@@ -37,6 +37,8 @@ class Captcha extends EA_Controller
     {
         method('get');
 
+        allow_iframe_embedding(); // The CAPTCHA image is loaded from the booking page which may be embedded in an iframe.
+
         // Arithmetic spam check rendered as an image (self-hosted, no third-party
         // service) to mirror the jwgrootjen.com contact-form captcha.
         $a = random_int(2, 9);
@@ -67,12 +69,17 @@ class Captcha extends EA_Controller
         try {
             method('get');
 
+            allow_iframe_embedding(); // Reached from the booking page which may be embedded in an iframe.
+
             $this->load->library('altcha_client');
 
             if (!$this->altcha_client->is_enabled()) {
-                json_response([
-                    'error' => 'ALTCHA is not enabled',
-                ], 400);
+                json_response(
+                    [
+                        'error' => 'ALTCHA is not enabled',
+                    ],
+                    400,
+                );
                 return;
             }
 

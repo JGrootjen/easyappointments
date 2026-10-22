@@ -57,7 +57,8 @@ class Availability
      * @param string $date Selected date (Y-m-d).
      * @param array $service Service data.
      * @param array $provider Provider data.
-     * @param int|null $exclude_appointment_id Exclude an appointment from the availability generation.
+     * @param int|string|null $exclude_appointment_id Exclude an appointment from the availability generation. Request
+     * values are accepted as is, empty values are treated as "no appointment to exclude".
      *
      * @return array
      *
@@ -67,8 +68,11 @@ class Availability
         string $date,
         array $service,
         array $provider,
-        ?int $exclude_appointment_id = null,
+        int|string|null $exclude_appointment_id = null,
     ): array {
+        $exclude_appointment_id =
+            $exclude_appointment_id !== null && $exclude_appointment_id !== '' ? (int) $exclude_appointment_id : null;
+
         // Service-aware variant of Blocked_periods_model::is_entire_date_blocked(): "online only"
         // blocked periods do not count against services in an online category.
         $date_spanning_blocked_periods = $this->filter_blocked_periods_for_service(
@@ -76,7 +80,7 @@ class Availability
             $service,
         );
 
-        if (count($date_spanning_blocked_periods) > 1) {
+        if (count($date_spanning_blocked_periods) > 0) {
             return [];
         }
 

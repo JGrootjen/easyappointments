@@ -1,7 +1,70 @@
 # jwgrootjen.com booking image.
 # The published Easy!Appointments (GPLv3) release with the jwgrootjen.com theme
 # and form customizations layered on top. Source: this repository.
-FROM alextselegidis/easyappointments:1.6.0
+#
+# Built on the official PHP image rather than alextselegidis/easyappointments,
+# whose release image trails PHP security releases (1.6.1 still ships PHP 8.2.30,
+# without the fix for CVE-2026-109618 and CVE-2026-109619) and enables xdebug.
+# Upstream develops against PHP 8.5. To take a PHP security release:
+#   docker pull php:8.5-apache
+#   docker build -t jwg-easyappointments:local .
+#   docker compose -f ../docker-compose.yml up -d app
+FROM php:8.5-apache
+
+# Raising EA_VERSION needs the matching release zip checksum, and the customized
+# files below re-merged against that release.
+ARG EA_VERSION=1.6.1
+ARG EA_SHA256=1671014c371519fa26e0a0a0dbdaa31047f5dda3156329faaea0662f095042f2
+ARG PHP_EXTENSION_INSTALLER=2.12.3
+
+# Defaults the entrypoint writes into config.php and email.php; app.env overrides
+# them. The Google values must stay set, since the entrypoint writes them unquoted.
+ENV BASE_URL=http://localhost \
+    LANGUAGE=english \
+    DEBUG_MODE=FALSE \
+    DB_HOST=db \
+    DB_NAME=easyappointments \
+    DB_USERNAME=root \
+    DB_PASSWORD=secret \
+    GOOGLE_SYNC_FEATURE=FALSE \
+    GOOGLE_CLIENT_ID= \
+    GOOGLE_CLIENT_SECRET= \
+    MAIL_PROTOCOL=mail \
+    MAIL_SMTP_DEBUG=0 \
+    MAIL_SMTP_AUTH=0 \
+    MAIL_SMTP_HOST= \
+    MAIL_SMTP_USER= \
+    MAIL_SMTP_PASS= \
+    MAIL_SMTP_CRYPTO=tls \
+    MAIL_SMTP_PORT=587 \
+    MAIL_FROM_ADDRESS= \
+    MAIL_FROM_NAME= \
+    MAIL_REPLY_TO_ADDRESS=
+
+WORKDIR /var/www/html
+
+# The extensions the application and its libraries use: gd for the captcha image,
+# intl, ldap for the LDAP sign-in settings, mysqli as the database driver, and the
+# rest as upstream ships them. Upstream's xdebug, odbc, imap, mcrypt, redis,
+# event, inotify and csv are left out: nothing here uses them.
+RUN curl -fsSL -o /usr/local/bin/install-php-extensions \
+        https://github.com/mlocati/docker-php-extension-installer/releases/download/${PHP_EXTENSION_INSTALLER}/install-php-extensions \
+    && chmod +x /usr/local/bin/install-php-extensions \
+    && install-php-extensions gd intl ldap mysqli pdo_mysql zip exif gettext bcmath \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends unzip \
+    && curl -fsSL -o /tmp/ea.zip \
+        https://github.com/alextselegidis/easyappointments/releases/download/${EA_VERSION}/easyappointments-${EA_VERSION}.zip \
+    && echo "${EA_SHA256}  /tmp/ea.zip" | sha256sum -c - \
+    && unzip -q /tmp/ea.zip -d /var/www/html \
+    && apt-get purge -y unzip \
+    && apt-get autoremove -y \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /usr/local/bin/install-php-extensions \
+    && chown -R www-data:www-data /var/www/html
+
+COPY deploy/image/php.ini /usr/local/etc/php/conf.d/99-jwg.ini
+COPY deploy/image/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+ENTRYPOINT ["docker-entrypoint.sh"]
 
 # Theme + behaviour. asset_url() resolves to the .min variants in production.
 COPY assets/fonts/inter-latin-var.woff2 /var/www/html/assets/fonts/inter-latin-var.woff2
