@@ -472,7 +472,9 @@ if ( ! function_exists('log_message'))
                 return array_filter(
                     $entry,
                     function ($key) {
-                        return $key !== 'object'; // Exclude object data
+                        // Exclude object data and call arguments: arguments can hold passwords
+                        // (the database settings travel down the stack as one).
+                        return $key !== 'object' && $key !== 'args';
                     },
                     ARRAY_FILTER_USE_KEY,
                 );

@@ -94,3 +94,8 @@ COPY application/models/Blocked_periods_model.php /var/www/html/application/mode
 # with an id that only exists locally. The stock sync loop fetches every tagged
 # row and deletes it when the remote lookup fails, so those rows are skipped.
 COPY application/controllers/Caldav.php /var/www/html/application/controllers/Caldav.php
+
+# Error-log traces leave out call arguments. The stock log_message() dumps them,
+# which wrote the database password into the log when the database was briefly
+# unreachable. Re-merge against the release when raising EA_VERSION.
+COPY system/core/Common.php /var/www/html/system/core/Common.php
