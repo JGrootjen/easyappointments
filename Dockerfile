@@ -99,3 +99,13 @@ COPY application/controllers/Caldav.php /var/www/html/application/controllers/Ca
 # which wrote the database password into the log when the database was briefly
 # unreachable. Re-merge against the release when raising EA_VERSION.
 COPY system/core/Common.php /var/www/html/system/core/Common.php
+
+# The passkey sign-in in front of the backend (/opt/jwg-login on the VPS): backend
+# controllers refuse requests that did not pass it, and Login uses its answer
+# instead of a password. Active when app.env sets GATE_SECRET.
+COPY application/core/EA_Controller.php     /var/www/html/application/core/EA_Controller.php
+COPY application/controllers/Login.php      /var/www/html/application/controllers/Login.php
+COPY application/controllers/Logout.php     /var/www/html/application/controllers/Logout.php
+COPY application/libraries/Accounts.php     /var/www/html/application/libraries/Accounts.php
+# A cancelled appointment leads back to the booking page, not to the backend.
+COPY application/controllers/Booking_confirmation.php /var/www/html/application/controllers/Booking_confirmation.php

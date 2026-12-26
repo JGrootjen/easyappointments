@@ -48,6 +48,24 @@ class Login extends EA_Controller
             return;
         }
 
+        // The owner proved who they are with a passkey already, so there is no second sign-in here.
+        if ($this->gate_state() === 'owner') {
+            $user_data = $this->accounts->get_session_data((int) getenv('GATE_USER_ID'));
+
+            if (!empty($user_data)) {
+                $dest_url = session('dest_url', site_url('calendar'));
+
+                $this->session->sess_regenerate(true);
+
+                session($user_data);
+
+                redirect($dest_url);
+                return;
+            }
+
+            log_message('error', 'GATE_USER_ID does not name a user, so the password form is shown.');
+        }
+
         html_vars([
             'page_title' => lang('login'),
             'base_url' => config('base_url'),

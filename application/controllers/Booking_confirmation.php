@@ -49,7 +49,7 @@ class Booking_confirmation extends EA_Controller
         $occurrences = $this->appointments_model->get(['hash' => $appointment_hash]);
 
         if (empty($occurrences)) {
-            redirect('appointments'); // The appointment does not exist.
+            redirect('booking'); // The appointment does not exist.
 
             return;
         }

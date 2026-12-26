@@ -29,6 +29,12 @@ class Logout extends EA_Controller
 
         $this->session->sess_destroy();
 
+        // Signed out here only, the passkey sign-in in front would let the next visit straight back in.
+        if ($this->gate_state() === 'owner') {
+            redirect(rtrim(Config::BASE_URL, '/') . '/_signin/?logout');
+            return;
+        }
+
         $company_name = setting('company_name');
 
         html_vars([

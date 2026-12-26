@@ -77,7 +77,25 @@ class Accounts
             );
         }
 
-        $user = $this->CI->users_model->find($user_settings['id_users']);
+        return $this->get_session_data((int) $user_settings['id_users']);
+    }
+
+    /**
+     * Get the session data that makes a user signed in. The caller has to have checked who it is.
+     *
+     * @param int $user_id User ID.
+     *
+     * @return array|null Returns an associative array with the PHP session data or NULL when there is no such user.
+     */
+    public function get_session_data(int $user_id): ?array
+    {
+        $user_settings = $this->CI->db->get_where('user_settings', ['id_users' => $user_id])->row_array();
+
+        if (empty($user_settings['username'])) {
+            return null;
+        }
+
+        $user = $this->CI->users_model->find($user_id);
 
         $role = $this->CI->roles_model->find($user['id_roles']);
 
@@ -86,7 +104,7 @@ class Accounts
         return [
             'user_id' => $user['id'],
             'user_email' => $user['email'],
-            'username' => $username,
+            'username' => $user_settings['username'],
             'timezone' => !empty($user['timezone']) ? $user['timezone'] : $default_timezone,
             'language' => !empty($user['language']) ? $user['language'] : Config::LANGUAGE,
             'role_slug' => $role['slug'],

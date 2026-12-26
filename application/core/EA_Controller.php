@@ -74,11 +74,26 @@
 class EA_Controller extends CI_Controller
 {
     /**
+     * The controllers customers use. Everything else is for the owner, see check_gate().
+     */
+    private const PUBLIC_CONTROLLERS = [
+        'booking',
+        'booking_cancellation',
+        'booking_confirmation',
+        'captcha',
+        'consents',
+        'localization',
+        'privacy',
+    ];
+
+    /**
      * EA_Controller constructor.
      */
     public function __construct()
     {
         parent::__construct();
+
+        $this->check_gate();
 
         $this->load->library('accounts');
 
@@ -91,6 +106,45 @@ class EA_Controller extends CI_Controller
         $this->load_common_script_vars();
 
         rate_limit($this->input->ip_address());
+    }
+
+    /**
+     * Refuse backend requests that did not come through the passkey sign-in in front of this application.
+     *
+     * The web server asks the sign-in before it passes a backend request on, and adds a header with a secret only it, the sign-in and this application know. Checking that here, by the controller that will really run, holds even when an odd URL slips past the path rules of the web server. Off unless GATE_SECRET is set.
+     */
+    private function check_gate(): void
+    {
+        if (is_cli() || !getenv('GATE_SECRET') || in_array(strtolower($this->router->class), self::PUBLIC_CONTROLLERS, true)) {
+            return;
+        }
+
+        if ($this->gate_state() === null) {
+            show_error('This page is reached through the sign-in at ' . html_escape(Config::BASE_URL) . '.', 403, 'Forbidden');
+        }
+    }
+
+    /**
+     * What the passkey sign-in in front of this application said about the request.
+     *
+     * @return string|null "owner" when signed in there, "open" while no passkey is in use yet, null when it was not asked.
+     */
+    protected function gate_state(): ?string
+    {
+        $secret = getenv('GATE_SECRET');
+        $header = $_SERVER['HTTP_X_JWG_GATE'] ?? '';
+
+        if (!$secret) {
+            return null;
+        }
+
+        foreach (['owner', 'open'] as $state) {
+            if (hash_equals($secret . ' ' . $state, $header)) {
+                return $state;
+            }
+        }
+
+        return null;
     }
 
     private function ensure_user_exists()
